@@ -14,9 +14,12 @@ function creerServeur(CONFIG) {
   if ('serviceWorker' in navigator) enreg = navigator.serviceWorker.register('sw.js').catch(() => null);
 
   const chercherCle = async () => { if (cle) return cle; const r = await fetch(CONFIG.url + '/functions/v1/notifs', { method: 'POST' }); if (!r.ok) throw new Error('Le serveur de notifs ne répond pas'); return cle = (await r.json()).cle; };
-  async function brancher() {
-    const reg = await navigator.serviceWorker.ready, k = octets(await chercherCle());
-    let abo = await reg.pushManager.getSubscription();
+  const pret = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, non) => setTimeout(() => non(new Error("L'app n'est pas prête, ferme-la et rouvre-la")), 10000))]);
+  async function brancher(reparer) {
+    const k = octets(await chercherCle()); let reg = await pret(), abo;
+    try { abo = await reg.pushManager.getSubscription(); } catch (e) { // abonnement illisible : on repart d'un service tout neuf
+      if (!reparer) throw e;
+      await reg.unregister(); enreg = navigator.serviceWorker.register('sw.js'); await enreg; reg = await pret(); abo = await reg.pushManager.getSubscription().catch(() => null); }
     if (abo && abo.options.applicationServerKey && b64(abo.options.applicationServerKey) !== cle) { await abo.unsubscribe(); abo = null; }
     if (!abo) abo = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k });
     const j = abo.toJSON();
@@ -60,15 +63,15 @@ function creerServeur(CONFIG) {
     async regler(o) { ok(await sb.from('membres').update(o).eq('id', S.moi)); },
     async etatNotif() {
       if (!pousse) return { possible: false, installe };
-      const reg = await enreg, abo = reg && await reg.pushManager.getSubscription();
-      return { possible: true, installe, accord: Notification.permission, branche: !!abo && !localStorage.getItem('365-notifs-coupees') };
+      let abo = null, souci = ''; try { const reg = await enreg; abo = reg && await reg.pushManager.getSubscription(); } catch (e) { souci = e.message || String(e); }
+      return { souci, possible: true, installe, accord: Notification.permission, branche: !!abo && !localStorage.getItem('365-notifs-coupees') };
     },
     async activer() { // la demande doit partir directement du doigt sur le bouton
       const a = await Notification.requestPermission(); if (a !== 'granted') throw new Error('Notifs refusées : à réactiver dans les réglages du téléphone');
-      localStorage.removeItem('365-notifs-coupees'); await brancher();
+      localStorage.removeItem('365-notifs-coupees'); await brancher(true);
     },
     tester: () => rpc('tester_notif'),
-    async couper() { localStorage.setItem('365-notifs-coupees', '1'); if (!pousse) return; const reg = await enreg, abo = reg && await reg.pushManager.getSubscription(); if (abo) { await rpc('desabonner', { p_endpoint: abo.endpoint }).catch(() => {}); await abo.unsubscribe(); } }
+    async couper() { localStorage.setItem('365-notifs-coupees', '1'); if (!pousse) return; const reg = await enreg, abo = reg && await reg.pushManager.getSubscription().catch(() => null); if (abo) { await rpc('desabonner', { p_endpoint: abo.endpoint }).catch(() => {}); await abo.unsubscribe(); } }
   };
   const maj = () => document.visibilityState === 'visible' && B.onmaj();
   setInterval(maj, 30000); document.addEventListener('visibilitychange', maj);

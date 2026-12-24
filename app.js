@@ -119,7 +119,7 @@ function vueMoi() {
   <section class="pan"><h2>Notifications</h2><ul class="etat">
     ${B.ios ? `<li class="${n.installe ? 'ok' : 'ko'}">App posée sur l'écran d'accueil</li>` : ''}<li class="${n.accord === 'granted' ? 'ok' : refus ? 'ko' : ''}">${refus ? 'Bloquées dans les réglages du téléphone' : 'Autorisées sur ce téléphone'}</li><li class="${n.branche ? 'ok' : ''}">Téléphone relié au serveur</li></ul>
     ${B.ios && !n.installe ? '<p>Sur iPhone, les notifs marchent seulement depuis l\'icône : bouton Partager, puis « Sur l\'écran d\'accueil ».</p>' : n.possible === false ? '<p>Ce navigateur ne gère pas les notifs. Essaie avec Chrome ou Safari.</p>' : n.branche ? `<div class="ligne"><button class="btn sec" data-a="tester">M'envoyer un test</button><button class="lien" data-a="couper">Couper</button></div>` : `<button class="btn" data-a="activer" ${refus ? 'disabled' : ''}>Activer les notifs</button>`}
-    <p class="erreur" id="err" role="alert">${esc(erreur)}</p>
+    <p class="erreur" id="err" role="alert">${esc(erreur || (n.souci ? 'Ton téléphone ne répond pas pour les notifs. Touche « Activer les notifs » pour réparer. (' + n.souci + ')' : ''))}</p>
     <label class="champ" for="r1">Me rappeler si je n'ai pas posté<select class="texte" id="r1" data-r="rappel"><option value="">jamais</option>${['12:00', '16:00', '18:00', '19:00', '20:00', '21:00', '22:00', '23:00'].map(h => `<option ${m.rappel === h ? 'selected' : ''}>${h}</option>`).join('')}</select></label>
     <label class="champ" for="r2">Quand un pote poste<input type="checkbox" id="r2" data-r="notif_photo" ${m.notif_photo ? 'checked' : ''}></label><label class="champ" for="r3">Quand on tamponne ma photo<input type="checkbox" id="r3" data-r="notif_tampon" ${m.notif_tampon ? 'checked' : ''}></label>
     <p class="doux" style="font-size:14px">Tu reçois toujours les relances et « Cinq sur cinq ». Rien ne sonne entre minuit et 8 h 30.</p></section>
@@ -208,7 +208,7 @@ async function fairePlanche(j) {
 // ---- Gestes ----
 const prendre = j => { $('#photo').dataset.jour = j; $('#photo').value = ''; $('#photo').click(); };
 const G = {
-  vue: async v => { vue = v; erreur = ''; if (v === 'moi') notif = await B.etatNotif(); rendre(); $('#app').scrollTop = 0; }, mois: v => { const d = new Date(moisVu + '-01'); d.setUTCMonth(d.getUTCMonth() + +v); moisVu = d.toISOString().slice(0, 7); rendre(); },
+  vue: async v => { vue = v; erreur = ''; rendre(); if (v === 'moi') { notif = await B.etatNotif(); if (vue === 'moi') rendre(); } $('#app').scrollTop = 0; }, mois: v => { const d = new Date(moisVu + '-01'); d.setUTCMonth(d.getUTCMonth() + +v); moisVu = d.toISOString().slice(0, 7); rendre(); },
   prendre, voir: v => voir(+v), cache: () => message('Pas si vite', 'Poste ta photo pour voir celles des autres.'), ouvrir: ouvrirJour, fermer, film: lancerFilm, pause: pauseFilm, planche: fairePlanche,
   puce: (v, b) => allerA(b.closest('.puces').previousElementSibling, +v, true),
   scene: v => { const [k, j] = v.split(':'), dessus = !!$('#sur').innerHTML; scene = k; try { localStorage.setItem('365-scene', k); } catch (e) { /* le choix ne sera pas retenu */ } rendre(); if (dessus) ouvrirJour(j); },
