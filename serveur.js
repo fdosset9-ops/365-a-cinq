@@ -41,7 +41,7 @@ function creerServeur(CONFIG) {
     },
     async connecter(email, mdp) { ok(await sb.auth.signInWithPassword({ email, password: mdp })); },
     async inscrire(email, mdp) { const d = ok(await sb.auth.signUp({ email, password: mdp })); if (!d.session) throw new Error('Compte créé, mais à confirmer par email'); },
-    async sortir() { await B.couper().catch(() => {}); localStorage.removeItem('365-notifs-coupees'); await sb.auth.signOut(); if (window.caches) await caches.delete('c365-photos'); },
+    async sortir() { await B.couper().catch(() => {}); localStorage.removeItem('365-notifs-coupees'); await sb.auth.signOut(); if (window.caches) { await caches.delete('c365-photos'); await caches.delete('c365-tetes'); } },
     places: () => rpc('places'), rejoindre: (id, code) => rpc('rejoindre', { p_membre: id, p_code: code }),
     // Chaque photo n'est téléchargée qu'une fois, puis gardée dans le téléphone
     url(c) { return memoire[c] ||= (async () => {
@@ -50,6 +50,17 @@ function creerServeur(CONFIG) {
       const blob = ok(await sb.storage.from('photos').download(c));
       if (boite) boite.put(k, new Response(blob)).catch(() => {});
       return URL.createObjectURL(blob); })().catch(e => { delete memoire[c]; throw e; }); },
+    // Les têtes : bucket privé « tetes », un fichier par prénom (francois.png). Relues une fois par jour.
+    async tetes() {
+      const T = {}, boite = window.caches && await caches.open('c365-tetes').catch(() => null);
+      await Promise.all(S.membres.map(async m => { try {
+        const f = m.prenom.normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase() + '.png', k = PAGE + 'tete/' + S.jour + '/' + f, vu = boite && await boite.match(k);
+        let b = vu && await vu.blob();
+        if (!b) { const { data, error } = await sb.storage.from('tetes').download(f); if (error) return; b = data;
+          if (boite) { for (const q of await boite.keys()) if (q.url.endsWith('/' + f)) await boite.delete(q); await boite.put(k, new Response(b)); } }
+        T[m.id] = URL.createObjectURL(b); } catch (e) { /* pas de tête : on garde le rond */ } }));
+      return T;
+    },
     async poster({ jour, blob, legende, teintes }) {
       const chemin = `${jour}/${S.moi}-${Date.now()}.jpg`, deja = S.photos.find(p => p.m === S.moi && p.j === jour);
       ok(await sb.storage.from('photos').upload(chemin, blob, { contentType: 'image/jpeg' }));

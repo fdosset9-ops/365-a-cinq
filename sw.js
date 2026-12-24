@@ -1,5 +1,5 @@
 // Travaille en arrière-plan : reçoit les notifs et garde l'app ouvrable sans réseau.
-const COQUE = 'c365-coque-3', ICI = self.registration.scope;
+const COQUE = 'c365-coque-4', ICI = self.registration.scope;
 const FICHIERS = ['./', 'style.css', 'config.js', 'dessins.js', 'demo.js', 'serveur.js', 'app.js', 'supabase.js', 'manifest.webmanifest', 'icones/192.png', 'polices/titre.woff2', 'polices/chiffres.woff2', 'polices/texte.woff2'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(COQUE).then(c => c.addAll(FICHIERS))); });
 self.addEventListener('activate', e => e.waitUntil((async () => {

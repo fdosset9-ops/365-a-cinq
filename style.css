@@ -48,10 +48,10 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .bulle.vide .nom{background:#fff;color:var(--g);box-shadow:inset 0 0 0 1.5px var(--g),0 0 0 2.5px #fff}
 .neuf{animation:neuf .55s cubic-bezier(.3,1.5,.5,1)}@keyframes neuf{from{scale:.5;opacity:0}}
 /* carrousel de polaroids */
-.rail{--w:min(248px,28vh);display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -24px;padding:12px calc(50% - var(--w)/2) 40px;scrollbar-width:none}
+.rail{--w:min(248px,28vh);display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -24px;padding:26px calc(50% - var(--w)/2) 40px;scrollbar-width:none}
 .rail::-webkit-scrollbar{display:none}
 .rail>*{flex:0 0 var(--w);scroll-snap-align:center}
-.pola{display:block;width:100%;text-align:left;background:var(--g);color:#fff;padding:7px 7px 0;border-radius:3px;box-shadow:0 12px 26px #1e1a1b2e;transform:rotate(var(--r,0deg))}
+.pola{position:relative;display:block;width:100%;text-align:left;background:var(--g);color:#fff;padding:7px 7px 0;border-radius:3px;box-shadow:0 12px 26px #1e1a1b2e;transform:rotate(var(--r,0deg))}
 .cadre{position:relative;aspect-ratio:4/5;background:#F1ECEC;overflow:hidden;display:grid;place-items:center;text-align:center;font-size:14px;font-weight:700;color:var(--encre)}
 .cadre.vide{background:#fff}
 .cadre.vide>div,.cadre.cache>div{display:grid;justify-items:center;gap:12px;padding:14px;position:relative}
@@ -62,6 +62,16 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .puces button{width:44px;height:44px;display:grid;place-items:center}.puces i{width:12px;height:12px;border-radius:50%;border:2px solid var(--g);background:var(--b)}.puces [aria-current] i{transform:scale(1.55)}
 .pile{position:absolute;right:7px;bottom:7px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .tampon{display:inline-block;font:700 12px/1 Unbounded,sans-serif;color:var(--encre);background:#fff;border:1.5px solid var(--encre);border-radius:14px;padding:6px 9px}
+/* têtes découpées */
+.tete{position:absolute;height:auto;width:auto;pointer-events:none;filter:drop-shadow(1.2px 0 0 var(--g)) drop-shadow(-1.2px 0 0 var(--g)) drop-shadow(0 1.2px 0 var(--g)) drop-shadow(0 -1.2px 0 var(--g)) drop-shadow(0 3px 4px #1e1a1b4d)}
+.bulle img.tete{inset:auto;object-fit:contain;max-width:none}
+.bulle img.bord{width:auto;height:60%;transform:rotate(8deg)}
+.bulle img.b0,.bulle img.b1{right:-17%;top:-19%}.bulle img.b2{right:-27%;top:26%}.bulle img.b3{left:-27%;top:26%;transform:rotate(-8deg)}.bulle img.b4{left:-17%;top:-19%;transform:rotate(-8deg)}
+.tete.grise{filter:grayscale(1) drop-shadow(0 2px 4px #1e1a1b4d);opacity:.62}
+.bulle img.grise{width:auto;height:auto;max-width:118%;max-height:106%;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-4deg)}
+.cadre img.grande{position:static;inset:auto;width:auto;height:auto;max-width:78%;max-height:170px;object-fit:contain}
+.pola>img.coin{right:-13px;top:-20px;height:86px;transform:rotate(8deg)}.dossiers .pola>img.coin{height:62px;right:-8px}
+.gagnant{display:flex;align-items:center;gap:8px}.tete.petite{position:static;height:34px}.tete.moyenne{position:static;height:76px;margin:-8px 0;transform:rotate(5deg)}
 /* nav */
 #nav{margin:0 20px calc(16px + env(safe-area-inset-bottom,0px));height:62px;padding:6px;border-radius:32px;background:var(--fond);border:1px solid var(--trait);display:flex;gap:2px;flex:none}
 #nav button{flex:1;border-radius:25px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:14px;color:var(--gris)}
@@ -83,7 +93,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .cinq{display:grid;grid-template-columns:repeat(21,1fr);width:min(100%,270px);margin:auto}
 .cinq span{aspect-ratio:1;display:grid;place-items:center}.cinq b{border-radius:50%;aspect-ratio:1}
 .prix{display:grid;grid-template-columns:1fr auto;gap:3px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--trait);font-size:15px}.prix:first-of-type{border:0}.prix p{grid-column:1/-1}
-.dossiers{display:flex;gap:16px;overflow-x:auto;padding:14px 24px 24px;margin:0 -24px;scroll-snap-type:x proximity}.dossiers .pola{flex:0 0 170px;scroll-snap-align:center}
+.dossiers{display:flex;gap:16px;overflow-x:auto;padding:26px 24px 24px;margin:0 -24px;scroll-snap-type:x proximity}.dossiers .pola{flex:0 0 170px;scroll-snap-align:center}
 .champ{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:54px;border-top:1px solid var(--trait)}
 .champ input{width:26px;height:26px;accent-color:var(--moi);flex:none}
 .texte{width:100%;min-height:52px;border:1.5px solid #A89DA0;border-radius:16px;padding:0 14px;background:#fff;font-size:16px}select.texte{width:auto;min-height:44px}

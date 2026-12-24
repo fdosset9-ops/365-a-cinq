@@ -9,7 +9,7 @@ const ICO = {
   x: '<path d="M5 5l14 14M19 5L5 19"/>', g: '<path d="M15 4l-8 8 8 8"/>', d: '<path d="M9 4l8 8-8 8"/>', pause: '<path d="M8 5v14M16 5v14"/>', play: '<path d="M7 4l13 8-13 8z"/>' };
 const ico = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 const B = REEL ? creerServeur(C) : creerDemo();
-let S = null, vue = 'jour', etat = '', moisVu = null, dernier = null, srcs = {}, notif = null, brouillon = null, film = null, places = [], erreur = '', mode = 'entrer', scene = 'cercle', rangRail = 0;
+let S = null, vue = 'jour', etat = '', moisVu = null, dernier = null, srcs = {}, notif = null, brouillon = null, film = null, places = [], erreur = '', mode = 'entrer', scene = 'cercle', rangRail = 0, T = {};
 try { scene = localStorage.getItem('365-scene') || scene; } catch (e) { /* pas grave : on repart du cercle */ }
 
 // ---- Dates : des chaînes AAAA-MM-JJ, calculées en UTC pour ne jamais glisser d'un jour ----
@@ -25,6 +25,7 @@ const parJour = () => { const o = {}; for (const p of jeu()) (o[p.j] ||= []).pus
 const tilt = n => ((n * 37) % 7 - 3) * .7;
 const img = (c, alt) => `<img data-c="${esc(c)}" alt="${esc(alt)}" ${srcs[c] ? `src="${esc(srcs[c])}"` : ''}>`;
 const tampon = t => `<span class="tampon">${TAMPONS[t]}</span>`;
+const collee = (m, ou = '') => T[m] ? `<img class="tete ${ou}" src="${T[m]}" alt="" style="--g:${GENS[m]}">` : '';
 const rang = (la, taille, dedans = '') => `<span class="anneau" style="width:${taille};background:${anneau(la)}">${dedans}</span>`;
 const flou = t => { const c = String(t || '').split(',').filter(x => /^#[0-9a-f]{6}$/i.test(x)); while (c.length < 3) c.push('#6b7f78'); return `background:radial-gradient(circle at 25% 20%,${c[0]},transparent 60%),radial-gradient(circle at 80% 80%,${c[1]},transparent 60%),${c[2]}`; };
 const jokers = () => 2 - S.photos.filter(p => p.m === S.moi && p.k && p.j.slice(0, 7) === plus(S.jour, -1).slice(0, 7)).length;
@@ -40,7 +41,7 @@ function chargerImages() { document.querySelectorAll('img[data-c]:not([src])').f
 function pola(p, i, cache) {
   const g = gars(p.m), st = Object.values(p.s);
   return `<button class="pola" data-a="${cache ? 'cache' : 'voir'}" data-v="${p.id}" style="--g:${GENS[p.m]};--r:${tilt(p.id + i)}deg" aria-label="${esc(cache ? 'Photo de ' + g.prenom + ', cachée' : 'Voir la photo de ' + g.prenom)}">
-  <div class="cadre ${cache ? 'cache' : ''}" ${cache ? `style="${flou(p.t)};color:#fff"` : ''}>${cache ? `<div>${ico('verrou')}Poste la tienne pour voir celle de ${esc(g.prenom)}</div>` : img(p.c, p.l || 'Photo de ' + g.prenom)}${st.length && !cache ? `<div class="pile">${st.slice(0, 3).map(tampon).join('')}</div>` : ''}</div>
+  <div class="cadre ${cache ? 'cache' : ''}" ${cache ? `style="${flou(p.t)};color:#fff"` : ''}>${cache ? `<div>${ico('verrou')}Poste la tienne pour voir celle de ${esc(g.prenom)}</div>` : img(p.c, p.l || 'Photo de ' + g.prenom)}${st.length && !cache ? `<div class="pile">${st.slice(0, 3).map(tampon).join('')}</div>` : ''}</div>${collee(p.m, 'coin')}
   <div class="pied"><span class="ligne"><b>${esc(g.prenom)}</b><span class="mono">${p.k ? 'joker' : heure(p.h)}</span></span>${!cache && p.l ? `<span>${esc(p.l)}</span>` : ''}</div></button>`;
 }
 // Ce qu'on affiche à la place d'une photo absente : [geste, texte, icône]
@@ -52,10 +53,10 @@ function plateau(j) {
   const bascule = `<div class="bascule" role="group" aria-label="Affichage">${[['cercle', 'Cercle'], ['rail', 'Carrousel']].map(([k, t]) => `<button data-a="scene" data-v="${k}:${j}" aria-pressed="${scene === k}">${t}</button>`).join('')}</div>`;
   if (scene === 'cercle') return bascule + `<div class="cercle"><span class="anneau centre" style="background:${anneau(l.map(p => p.m))}"><b>${l.length}/5</b></span>${S.membres.map((m, i) => {
     const p = l.find(x => x.m === m.id), a = (i * 72 - 90) * Math.PI / 180, pos = `left:${50 + 34 * Math.cos(a)}%;top:${52 + 33.5 * Math.sin(a)}%;--g:${GENS[m.id]}`, nom = `<span class="nom">${esc(m.prenom)}</span>`;
-    if (!p) { const [g, t, ic] = absent(m, j); return `<button class="bulle vide" style="${pos}" ${geste(m, g)} aria-label="${esc(m.prenom)} : ${t}"><span class="rond-photo">${ico(ic)}</span>${nom}</button>`; }
-    const c = cacher(p); return `<button class="bulle ${neuf(p)}" style="${pos}" data-a="${c ? 'cache' : 'voir'}" data-v="${p.id}" aria-label="Photo de ${esc(m.prenom)}${c ? ', cachée' : ''}"><span class="rond-photo" ${c ? `style="${flou(p.t)};color:#fff"` : ''}>${c ? ico('verrou') : img(p.c, p.l || 'Photo de ' + m.prenom)}</span>${nom}</button>`; }).join('')}</div>`;
+    if (!p) { const [g, t, ic] = absent(m, j); return `<button class="bulle vide" style="${pos}" ${geste(m, g)} aria-label="${esc(m.prenom)} : ${t}">${T[m.id] ? collee(m.id, 'grise') : `<span class="rond-photo">${ico(ic)}</span>`}${nom}</button>`; }
+    const c = cacher(p); return `<button class="bulle ${neuf(p)}" style="${pos}" data-a="${c ? 'cache' : 'voir'}" data-v="${p.id}" aria-label="Photo de ${esc(m.prenom)}${c ? ', cachée' : ''}"><span class="rond-photo" ${c ? `style="${flou(p.t)};color:#fff"` : ''}>${c ? ico('verrou') : img(p.c, p.l || 'Photo de ' + m.prenom)}</span>${collee(m.id, 'bord b' + i)}${nom}</button>`; }).join('')}</div>`;
   return bascule + `<div class="rail" tabindex="0" role="group" aria-label="Photos des cinq">${S.membres.map((m, i) => { const p = l.find(x => x.m === m.id); if (p) return `<div class="${neuf(p)}">${pola(p, i, cacher(p))}</div>`;
-    const [g, t, ic] = absent(m, j); return `<div><button class="pola" style="--g:${GENS[m.id]};--r:${tilt(m.id * 3)}deg" ${geste(m, g)}><div class="cadre vide"><div><span class="plus">${ico(ic)}</span>${t}</div></div><div class="pied"><span class="ligne"><b>${esc(m.prenom)}</b><span class="mono">--:--</span></span></div></button></div>`; }).join('')}</div>
+    const [g, t, ic] = absent(m, j); return `<div><button class="pola" style="--g:${GENS[m.id]};--r:${tilt(m.id * 3)}deg" ${geste(m, g)}><div class="cadre vide"><div>${collee(m.id, 'grise grande') || `<span class="plus">${ico(ic)}</span>`}${t}</div></div><div class="pied"><span class="ligne"><b>${esc(m.prenom)}</b><span class="mono">--:--</span></span></div></button></div>`; }).join('')}</div>
   <div class="puces">${S.membres.map((m, i) => `<button data-a="puce" data-v="${i}" aria-label="Aller à ${esc(m.prenom)}" ${i === rangRail ? 'aria-current="true"' : ''}><i style="--g:${GENS[m.id]};--b:${l.some(p => p.m === m.id) ? GENS[m.id] : '#fff'}"></i></button>`).join('')}</div>`;
 }
 const allerA = (r, i, doux) => { const c = r.children[i]; r.scrollTo({ left: c.offsetLeft - (r.clientWidth - c.offsetWidth) / 2, behavior: doux ? 'smooth' : 'instant' }); };
@@ -108,14 +109,14 @@ function vueRecap() {
   <div><div class="cinq" role="img" aria-label="Un grand 5 fait de 365 points, un par jour">${pts}</div><p class="mono" style="text-align:center;margin-top:12px">un point = un jour</p></div>
   <section class="pan nb"><div><b>${pleins}</b>jours à cinq</div><div style="--g:#A83A24"><b>${s.best}</b>série record</div><div style="--g:#1F4D3A"><b>${jeu().length}</b>photos</div></section>
   <button class="btn" data-a="film" ${jeu().length ? '' : 'disabled'}>${ico('play')}Le film de l'année</button>
-  ${prix.length ? `<section class="pan"><h2 style="margin-bottom:4px">Le palmarès</h2>${prix.map(([n, m, t]) => `<div class="prix"><b>${n}</b><span class="nom" style="--g:${GENS[m.id]}">${esc(m.prenom)}</span><p class="doux">${t}</p></div>`).join('')}</section>` : ''}
+  ${prix.length ? `<section class="pan"><h2 style="margin-bottom:4px">Le palmarès</h2>${prix.map(([n, m, t]) => `<div class="prix"><b>${n}</b><span class="gagnant">${collee(m.id, 'petite')}<span class="nom" style="--g:${GENS[m.id]}">${esc(m.prenom)}</span></span><p class="doux">${t}</p></div>`).join('')}</section>` : ''}
   <section><h2>Les dossiers</h2>${dos.length ? `<div class="dossiers">${dos.map((p, i) => pola(p, i)).join('')}</div>` : ''}<p class="doux" ${dos.length ? '' : 'style="margin-top:8px"'}>Une photo tamponnée « Dossier » par deux potes finit ici.</p></section>`;
 }
 
 // ---- Réglages ----
 function vueMoi() {
   const m = gars(S.moi), n = notif || {}, refus = n.accord === 'denied';
-  return `<header class="ligne"><h1 style="font-size:32px">${esc(m.prenom)}</h1>${rang([S.moi], '48px')}</header>
+  return `<header class="ligne"><h1 style="font-size:32px">${esc(m.prenom)}</h1>${collee(S.moi, 'moyenne') || rang([S.moi], '48px')}</header>
   <section class="pan"><h2>Notifications</h2><ul class="etat">
     ${B.ios ? `<li class="${n.installe ? 'ok' : 'ko'}">App posée sur l'écran d'accueil</li>` : ''}<li class="${n.accord === 'granted' ? 'ok' : refus ? 'ko' : ''}">${refus ? 'Bloquées dans les réglages du téléphone' : 'Autorisées sur ce téléphone'}</li><li class="${n.branche ? 'ok' : ''}">Téléphone relié au serveur</li></ul>
     ${B.ios && !n.installe ? '<p>Sur iPhone, les notifs marchent seulement depuis l\'icône : bouton Partager, puis « Sur l\'écran d\'accueil ».</p>' : n.possible === false ? '<p>Ce navigateur ne gère pas les notifs. Essaie avec Chrome ou Safari.</p>' : n.branche ? `<div class="ligne"><button class="btn sec" data-a="tester">M'envoyer un test</button><button class="lien" data-a="couper">Couper</button></div>` : `<button class="btn" data-a="activer" ${refus ? 'disabled' : ''}>Activer les notifs</button>`}
@@ -159,7 +160,7 @@ function fermer() { $('#sur').innerHTML = ''; if (film) clearTimeout(film.t); fi
 const croix = '<button class="rond" data-a="fermer" aria-label="Fermer">' + ico('x') + '</button>';
 function voir(id) {
   const p = S.photos.find(x => x.id === id); if (!p) return fermer(); const g = gars(p.m), e = Object.entries(p.s), a = p.m === S.moi;
-  ouvrir(`<div class="ligne"><h2>${esc(long(p.j))}</h2>${croix}</div><div class="pola" style="--g:${GENS[p.m]};--r:-.8deg"><div class="cadre">${img(p.c, p.l || 'Photo de ' + g.prenom)}</div><div class="pied"><span class="ligne"><b>${esc(g.prenom)}</b><span class="mono">${p.k ? 'joker' : heure(p.h)}</span></span>${p.l ? `<span style="font-size:16px">${esc(p.l)}</span>` : ''}</div></div>
+  ouvrir(`<div class="ligne"><h2>${esc(long(p.j))}</h2>${croix}</div><div class="pola" style="--g:${GENS[p.m]};--r:-.8deg"><div class="cadre">${img(p.c, p.l || 'Photo de ' + g.prenom)}</div><div class="pied"><span class="ligne"><b>${esc(g.prenom)}</b><span class="mono">${p.k ? 'joker' : heure(p.h)}</span></span>${p.l ? `<span style="font-size:16px">${esc(p.l)}</span>` : ''}</div>${collee(p.m, 'coin')}</div>
   ${e.length ? `<div class="choix">${e.map(([m, t]) => `<span style="text-align:center;font-size:13px">${tampon(t)}<br>${esc(gars(+m).prenom)}</span>`).join('')}</div>` : a ? '<p class="doux" style="text-align:center">Pas encore de tampon.</p>' : ''}
   ${a ? (p.j === S.jour ? `<div class="ligne" style="justify-content:center;gap:24px"><button class="lien" data-a="prendre" data-v="${p.j}">Changer la photo</button><button class="lien" data-a="supprimer" data-v="${p.id}">Retirer</button></div>` : '') : `<div><p style="text-align:center;margin-bottom:10px;font-weight:600">Ton tampon</p><div class="choix">${Object.entries(TAMPONS).map(([k, t]) => `<button class="tampon" data-a="tamponner" data-v="${p.id}:${k}" aria-pressed="${p.s[S.moi] === k}">${t}</button>`).join('')}</div></div>`}`);
 }
@@ -241,7 +242,7 @@ B.onmaj = () => maj(); B.onnotif = message;
 async function demarrer() {
   try { etat = await B.boot(); if (etat === 'place') places = await B.places(); if (etat === 'ok') S = await B.charger('2020-01-01'); }
   catch (e) { $('#vue').innerHTML = `<h1>Pas de réseau</h1><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Réessayer</button>`; return; }
-  rendre();
+  rendre(); if (etat === 'ok') B.tetes().then(t => { T = t; if (Object.keys(t).length && !(vue === 'moi' && document.activeElement?.dataset.r)) { const y = $('#app').scrollTop; rendre(); $('#app').scrollTop = y; } }).catch(() => {});
 }
 demarrer();
 }
