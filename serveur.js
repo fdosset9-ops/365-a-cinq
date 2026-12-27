@@ -69,13 +69,14 @@ function creerServeur(CONFIG) {
       else ok(await sb.from('photos').insert({ membre: S.moi, jour, joker: jour < S.jour, ...champs }));
     },
     async supprimer(id) { const p = S.photos.find(x => x.id === id); await sb.storage.from('photos').remove([p.c]); ok(await sb.from('photos').delete().eq('id', id)); },
-    async tamponner(photo, type) { ok(type ? await sb.from('tampons').upsert({ photo, membre: S.moi, type }) : await sb.from('tampons').delete().match({ photo, membre: S.moi })); },
+    async coller(photo, type, on) { ok(on ? await sb.from('tampons').upsert({ photo, membre: S.moi, type }, { onConflict: 'photo,membre,type', ignoreDuplicates: true }) : await sb.from('tampons').delete().match({ photo, membre: S.moi, type })); },
+    sticker: x => rpc('regler_sticker', { p_id: x.id, p_emoji: x.emoji, p_nom: x.nom, p_actif: x.actif }),
     relancer: v => rpc('relancer', { p_vers: v }),
     async regler(o) { ok(await sb.from('membres').update(o).eq('id', S.moi)); },
     async etatNotif() {
-      if (!pousse) return { possible: false, installe };
+      const coupe = !!localStorage.getItem('365-notifs-coupees'); if (!pousse) return { possible: false, installe, coupe };
       let abo = null, souci = ''; try { const reg = await enreg; abo = reg && await reg.pushManager.getSubscription(); } catch (e) { souci = e.message || String(e); }
-      return { souci, possible: true, installe, accord: Notification.permission, branche: !!abo && !localStorage.getItem('365-notifs-coupees') };
+      return { souci, coupe, possible: true, installe, accord: Notification.permission, branche: !!abo && !coupe };
     },
     async activer() { // la demande doit partir directement du doigt sur le bouton
       const a = await Notification.requestPermission(); if (a !== 'granted') throw new Error('Notifs refusées : à réactiver dans les réglages du téléphone');
